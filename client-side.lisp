@@ -175,6 +175,15 @@
 
 
 
+(defun convert-code (form &optional head)
+  (cond ((null form) nil)
+	((atom form) (if head
+			 (sc::synthdef-equivalent-function form)
+		       form))
+	(t (cons (convert-code (car form) t)
+		 (mapcar #'convert-code (cdr form))))))
+
+
 (defmacro with-lambda ((dur) &body body)
   (let* ((sym-beat (alexandria:symbolicate "BEAT"))
 	 (sym-dur (alexandria:symbolicate "DUR"))
@@ -186,7 +195,7 @@
 						    (- sc::-~)
 						    (* sc::*~)
 						    (/ sc::/~))))
-	       (sc::convert-code body)))
+	       (convert-code body)))
 	 (if (symbolp ,sym-dur) 1 (abs ,sym-dur))))))
 
 (defun schedule-status ()

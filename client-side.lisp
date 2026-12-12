@@ -24,11 +24,20 @@
 
 
 
-(defun pp-synth (beat name &rest param &key &allow-other-keys)
+(defun pp-synth (beat name dur &rest param &key &allow-other-keys)
   (clock-add beat
 	     (lambda ()
-	       (at-beat beat
-		 (apply (if (or (keywordp name) (typep name 'sc::node)) #'ctrl #'synth) name param)))))
+	       (let* ((synth-p (not (or (keywordp name) (typep name 'sc::node))))
+		      (has-gate-p (find "GATE" (sc:synthdef-metadata name :controls)
+					:test #'string= :key (lambda (key) (symbol-name (car key)))))
+		      (result-node nil))
+		 (setf result-node
+		   (at-beat beat
+		     (apply (if synth-p #'synth  #'ctrl) name :dur dur param)))
+		 (when (and synth-p has-gate-p)
+		   (at-beat (+ beat dur)
+		     (ctrl result-node :gate 0)))))))
+
 
 (defmacro pp (&body body)
   (let* ((sym-beat (alexandria:symbolicate "BEAT"))
@@ -39,9 +48,8 @@
     (when has-dur-p (setf params (alexandria:remove-from-plist params :dur)))
     (if has-beat-offset 
 	`(let ((,sym-beat (+ ,sym-beat ,(car body))))
-	   (pp-synth ,sym-beat ,(second body) ,@params
-		     :dur (beat-dur ,(if has-dur-p has-dur-p sym-dur))))
-      `(pp-synth ,sym-beat ,(car body) ,@params :dur (beat-dur ,(if has-dur-p has-dur-p sym-dur))))))
+	   (pp-synth ,sym-beat ,(second body) (beat-dur ,(if has-dur-p has-dur-p sym-dur)) ,@params))
+      `(pp-synth ,sym-beat ,(car body) (beat-dur ,(if has-dur-p has-dur-p sym-dur)) ,@params))))
 
 (defun rrand (n &optional p trunc)
   (cond (trunc (trunc (rrand n p) trunc))

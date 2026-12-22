@@ -31,7 +31,7 @@
 	 (result-node nil))
     (setf result-node
       (at-beat beat
-	(apply (if synth-p #'synth  #'ctrl) name :dur dur param)))
+	(apply (if synth-p #'synth  #'ctrl) name :dur (beat-dur dur) param)))
     (when (and synth-p has-gate-p)
       (at-beat (+ beat dur)
 	(ctrl result-node :gate 0)))
@@ -47,8 +47,8 @@
     (when has-dur-p (setf params (alexandria:remove-from-plist params :dur)))
     (if has-beat-offset 
 	`(let ((,sym-beat (+ ,sym-beat ,(car body))))
-	   (pp-synth ,sym-beat ,(second body) (beat-dur ,(if has-dur-p has-dur-p sym-dur)) ,@params))
-      `(pp-synth ,sym-beat ,(car body) (beat-dur ,(if has-dur-p has-dur-p sym-dur)) ,@params))))
+	   (pp-synth ,sym-beat ,(second body) ,(if has-dur-p has-dur-p sym-dur) ,@params))
+      `(pp-synth ,sym-beat ,(car body) ,(if has-dur-p has-dur-p sym-dur) ,@params))))
 
 (defun rrand (n &optional p trunc)
   (cond (trunc (trunc (rrand n p) trunc))

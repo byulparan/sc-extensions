@@ -25,18 +25,17 @@
 
 
 (defun pp-synth (beat name dur &rest param &key &allow-other-keys)
-  (clock-add beat
-	     (lambda ()
-	       (let* ((synth-p (not (or (keywordp name) (typep name 'sc::node))))
-		      (has-gate-p (find "GATE" (sc:synthdef-metadata name :controls)
-					:test #'string= :key (lambda (key) (symbol-name (car key)))))
-		      (result-node nil))
-		 (setf result-node
-		   (at-beat beat
-		     (apply (if synth-p #'synth  #'ctrl) name :dur dur param)))
-		 (when (and synth-p has-gate-p)
-		   (at-beat (+ beat dur)
-		     (ctrl result-node :gate 0)))))))
+  (let* ((synth-p (not (or (keywordp name) (typep name 'sc::node))))
+	 (has-gate-p (find "GATE" (sc:synthdef-metadata name :controls)
+			   :test #'string= :key (lambda (key) (symbol-name (car key)))))
+	 (result-node nil))
+    (setf result-node
+      (at-beat beat
+	(apply (if synth-p #'synth  #'ctrl) name :dur dur param)))
+    (when (and synth-p has-gate-p)
+      (at-beat (+ beat dur)
+	(ctrl result-node :gate 0)))
+    result-node))
 
 
 (defmacro pp (&body body)
